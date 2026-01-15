@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Sistem Booking Lab{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>🔬 Sistem Booking Lab</h1>
+    <p class="subtitle">Kelola peminjaman lab dengan mudah dan efisien</p>
+    
+    <div class="nav-buttons">
+        <a href="{{ url_for('booking') }}" class="btn btn-primary">📝 Buat Booking Baru</a>
+        <a href="{{ url_for('list_bookings') }}" class="btn btn-secondary">📋 Lihat Semua Booking</a>
+    </div>
+
+    <div class="lab-cards">
+        {% for lab_name, info in labs.items() %}
+        <div class="lab-card">
+            <h3>{{ lab_name }}</h3>
+            <div class="lab-info">
+                <p><strong>Kapasitas:</strong> {{ info.kapasitas }} orang</p>
+                <p><strong>Fasilitas:</strong> {{ info.fasilitas }}</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="bookings-today">
+        <h2>📅 Booking Hari Ini</h2>
+        {% if today_bookings %}
+            {% for booking in today_bookings %}
+            <div class="booking-item">
+                <strong>{{ booking['lab_name'] }}</strong> - {{ booking['nama_peminjam'] }}<br>
+                <small>{{ booking['tanggal'] }} | ⏰ {{ booking['jam_mulai'] }} - {{ booking['jam_selesai'] }}</small><br>
+                <small>Keperluan: {{ booking['keperluan'] }}</small>
+                <span class="status-badge status-{{ booking['status'] }}">{{ booking['status'] }}</span>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p class="no-bookings">Belum ada booking untuk hari ini</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

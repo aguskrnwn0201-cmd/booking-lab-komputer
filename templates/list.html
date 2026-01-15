@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Daftar Booking - Sistem Booking Lab{% endblock %}
+{% block content %}
+<div class="container">
+    <h1>📋 Daftar Semua Booking</h1>
+    <a href="{{ url_for('home') }}" class="btn btn-back">← Kembali ke Home</a>
+    {% if bookings %}
+    <table>
+        <thead>
+            <tr>
+                <th>Lab</th>
+                <th>Nama</th>
+                <th>Tanggal</th>
+                <th>Jam</th>
+                <th>Keperluan</th>
+                <th>Status</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for booking in bookings %}
+            <tr>
+                <td>{{ booking['lab_name'] }}</td>
+                <td>{{ booking['nama_peminjam'] }}</td>
+                <td>{{ booking['tanggal'] }}</td>
+                <td>{{ booking['jam_mulai'] }} - {{ booking['jam_selesai'] }}</td>
+                <td>{{ booking['keperluan'] }}</td>
+                <td>
+                    <span class="status-badge status-{{ booking['status'] }}">
+                        {{ booking['status'] }}
+                    </span>
+                </td>
+                <td>
+                    {% if booking['status'] == 'active' %}
+                    <a href="{{ url_for('cancel_booking', booking_id=booking['id']) }}"
+                       class="btn btn-danger"
+                       onclick="return confirm('Yakin ingin membatalkan booking ini?')">
+                        ❌ Cancel
+                    </a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="no-data">Belum ada booking yang tersimpan</p>
+    {% endif %}
+</div>
+{% endblock %}

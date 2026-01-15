@@ -1,0 +1,4 @@
+## File 7: requirements.txt
+
+
+Flask==3.0.0
