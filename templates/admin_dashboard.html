@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - Sistem Booking Lab{% endblock %}
+{% block content %}
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+        <h1>👨‍💼 Admin Dashboard</h1>
+        <a href="{{ url_for('logout') }}" class="btn btn-danger">🚪 Logout</a>
+    </div>
+    
+    <!-- Statistik Cards -->
+    <div class="stats-cards">
+        <div class="stat-card">
+            <h3>{{ total_users }}</h3>
+            <p>Total Users</p>
+        </div>
+        <div class="stat-card">
+            <h3>{{ total_bookings }}</h3>
+            <p>Total Bookings</p>
+        </div>
+        <div class="stat-card stat-pending">
+            <h3>{{ pending_count }}</h3>
+            <p>Pending Approval</p>
+        </div>
+    </div>
+    
+    <!-- Pending Bookings -->
+    <div class="section-box">
+        <h2>⏳ Booking Menunggu Approval</h2>
+        {% if pending_bookings %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Lab</th>
+                    <th>Nama</th>
+                    <th>Tanggal</th>
+                    <th>Jam</th>
+                    <th>Keperluan</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for booking in pending_bookings %}
+                <tr>
+                    <td>{{ booking['lab_name'] }}</td>
+                    <td>{{ booking['nama_peminjam'] }}</td>
+                    <td>{{ booking['tanggal'] }}</td>
+                    <td>{{ booking['jam_mulai'] }} - {{ booking['jam_selesai'] }}</td>
+                    <td>{{ booking['keperluan'] }}</td>
+                    <td>
+                        <a href="{{ url_for('approve_booking', booking_id=booking['id']) }}" 
+                           class="btn btn-success">✅ Approve</a>
+                        <a href="{{ url_for('reject_booking', booking_id=booking['id']) }}" 
+                           class="btn btn-danger"
+                           onclick="return confirm('Yakin tolak booking ini?')">❌ Reject</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="no-data">Tidak ada booking yang menunggu approval</p>
+        {% endif %}
+    </div>
+    
+    <!-- All Bookings -->
+    <div class="section-box">
+        <h2>📋 Semua Booking (50 Terakhir)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Lab</th>
+                    <th>Nama</th>
+                    <th>Tanggal</th>
+                    <th>Jam</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for booking in all_bookings %}
+                <tr>
+                    <td>{{ booking['lab_name'] }}</td>
+                    <td>{{ booking['nama_peminjam'] }}</td>
+                    <td>{{ booking['tanggal'] }}</td>
+                    <td>{{ booking['jam_mulai'] }} - {{ booking['jam_selesai'] }}</td>
+                    <td>
+                        <span class="status-badge status-{{ booking['status'] }}">
+                            {{ booking['status'] }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if booking['status'] in ['active', 'pending'] %}
+                        <a href="{{ url_for('cancel_booking', booking_id=booking['id']) }}" 
+                           class="btn btn-danger btn-small"
+                           onclick="return confirm('Yakin batalkan?')">Cancel</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <div style="margin-top: 20px;">
+        <a href="{{ url_for('home') }}" class="btn btn-back">← Kembali ke Home</a>
+    </div>
+</div>
+{% endblock %}

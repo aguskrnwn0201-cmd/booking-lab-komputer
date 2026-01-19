@@ -6,6 +6,22 @@
 <div class="container">
     <h1>🔬 Sistem Booking Lab</h1>
     <p class="subtitle">Kelola peminjaman lab dengan mudah dan efisien</p>
+
+    
+<div class="user-info">
+    <div>
+        <span>👤 {{ session.nama_lengkap }}</span>
+        <span class="role-badge {{ 'admin' if session.role == 'admin' else '' }}">
+            {{ session.role }}
+        </span>
+    </div>
+    <div>
+        {% if session.role == 'admin' %}
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">👨‍💼 Dashboard Admin</a>
+        {% endif %}
+        <a href="{{ url_for('logout') }}" class="btn btn-danger">🚪 Logout</a>
+    </div>
+</div>
     
     <div class="nav-buttons">
         <a href="{{ url_for('booking') }}" class="btn btn-primary">📝 Buat Booking Baru</a>

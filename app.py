@@ -1,10 +1,12 @@
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import Flask, render_template, request, redirect, url_for, flash, session
 from datetime import datetime
+from functools import wraps
 import sqlite3
 import os
+from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-app.secret_key = 'your-secret-key-here-change-this' # Ganti dengan secret key acak
+app.secret_key = 'ganti-dengan-secret-key-yang-aman-dan-random'
 
 # Konfigurasi Lab
 LABS = {
@@ -22,6 +24,8 @@ def init_db():
     os.makedirs('instance', exist_ok=True)
     conn = get_db_connection()
     c = conn.cursor()
+    
+    # Tabel bookings
     c.execute('''CREATE TABLE IF NOT EXISTS bookings
                  (id INTEGER PRIMARY KEY AUTOINCREMENT,
                   lab_name TEXT NOT NULL,
@@ -30,99 +34,282 @@ def init_db():
                   tanggal DATE NOT NULL,
                   jam_mulai TIME NOT NULL,
                   jam_selesai TIME NOT NULL,
-                  status TEXT DEFAULT 'active',
+                  status TEXT DEFAULT 'pending',
+                  user_id INTEGER,
+                  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                  FOREIGN KEY (user_id) REFERENCES users(id))''')
+    
+    # Tabel users
+    c.execute('''CREATE TABLE IF NOT EXISTS users
+                 (id INTEGER PRIMARY KEY AUTOINCREMENT,
+                  username TEXT UNIQUE NOT NULL,
+                  password TEXT NOT NULL,
+                  nama_lengkap TEXT NOT NULL,
+                  role TEXT DEFAULT 'user',
                   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)''')
+    
+    # Buat admin default jika belum ada
+    c.execute("SELECT * FROM users WHERE username = 'admin'")
+    if not c.fetchone():
+        admin_password = generate_password_hash('admin123')
+        c.execute('''INSERT INTO users (username, password, nama_lengkap, role)
+                     VALUES (?, ?, ?, ?)''',
+                  ('admin', admin_password, 'Administrator', 'admin'))
+        print("✅ Admin default dibuat: username='admin', password='admin123'")
+    
     conn.commit()
     conn.close()
 
-# Routes
-@app.route('/')
-def home():
-    conn = get_db_connection()  # ✅ Perbaiki spasi
-    today = datetime.now().strftime('%Y-%m-%d')
-    today_bookings = conn.execute(
-        '''SELECT * FROM bookings
-        WHERE tanggal = ? AND status = 'active'
-        ORDER BY jam_mulai''',
-        (today,)
-    ).fetchall()
-    conn.close()
+# Decorator untuk proteksi route
+def login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'user_id' not in session:
+            flash('Silakan login terlebih dahulu!', 'error')
+            return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return decorated_function
 
+def admin_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'user_id' not in session:
+            flash('Silakan login terlebih dahulu!', 'error')
+            return redirect(url_for('login'))
+        if session.get('role') != 'admin':
+            flash('Akses ditolak! Anda bukan admin.', 'error')
+            return redirect(url_for('home'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+# Routes - Authentication
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        
+        conn = get_db_connection()
+        user = conn.execute('SELECT * FROM users WHERE username = ?', (username,)).fetchone()
+        conn.close()
+        
+        if user and check_password_hash(user['password'], password):
+            session['user_id'] = user['id']
+            session['username'] = user['username']
+            session['nama_lengkap'] = user['nama_lengkap']
+            session['role'] = user['role']
+            flash(f'Selamat datang, {user["nama_lengkap"]}!', 'success')
+            return redirect(url_for('home'))
+        else:
+            flash('Username atau password salah!', 'error')
+    
+    return render_template('login.html')
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        confirm_password = request.form['confirm_password']
+        nama_lengkap = request.form['nama_lengkap']
+        
+        if password != confirm_password:
+            flash('Password tidak cocok!', 'error')
+        elif len(password) < 6:
+            flash('Password minimal 6 karakter!', 'error')
+        else:
+            conn = get_db_connection()
+            try:
+                hashed_password = generate_password_hash(password)
+                conn.execute('''INSERT INTO users (username, password, nama_lengkap, role)
+                               VALUES (?, ?, ?, ?)''',
+                            (username, hashed_password, nama_lengkap, 'user'))
+                conn.commit()
+                flash('Registrasi berhasil! Silakan login.', 'success')
+                conn.close()
+                return redirect(url_for('login'))
+            except sqlite3.IntegrityError:
+                flash('Username sudah digunakan!', 'error')
+                conn.close()
+    
+    return render_template('register.html')
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    flash('Anda telah logout.', 'success')
+    return redirect(url_for('login'))
+
+# Routes - Main Application
+@app.route('/')
+@login_required
+def home():
+    conn = get_db_connection()
+    today = datetime.now().strftime('%Y-%m-%d')
+    
+    if session.get('role') == 'admin':
+        today_bookings = conn.execute(
+            '''SELECT * FROM bookings 
+               WHERE tanggal = ? 
+               ORDER BY jam_mulai''', 
+            (today,)
+        ).fetchall()
+    else:
+        today_bookings = conn.execute(
+            '''SELECT * FROM bookings 
+               WHERE tanggal = ? AND status IN ('active', 'pending')
+               ORDER BY jam_mulai''', 
+            (today,)
+        ).fetchall()
+    
+    conn.close()
     return render_template('home.html', labs=LABS, today_bookings=today_bookings)
 
 @app.route('/booking', methods=['GET', 'POST'])
+@login_required
 def booking():
     if request.method == 'POST':
         lab_name = request.form['lab_name']
-        nama_peminjam = request.form['nama_peminjam']
         keperluan = request.form['keperluan']
         tanggal = request.form['tanggal']
         jam_mulai = request.form['jam_mulai']
         jam_selesai = request.form['jam_selesai']
-
-        # Validasi
+        
         if jam_mulai >= jam_selesai:
             flash('Jam selesai harus lebih besar dari jam mulai!', 'error')
         else:
-            # Cek bentrok jadwal
-            conn = get_db_connection()  # ✅ Perbaiki spasi
+            conn = get_db_connection()
             conflict = conn.execute(
-                '''SELECT * FROM bookings
-                WHERE lab_name = ? AND tanggal = ? AND status = 'active'
-                AND ((jam_mulai < ? AND jam_selesai > ?)
-                OR (jam_mulai < ? AND jam_selesai > ?)
-                OR (jam_mulai >= ? AND jam_selesai <= ?))''',
-                (lab_name, tanggal, jam_selesai, jam_mulai,
+                '''SELECT * FROM bookings 
+                   WHERE lab_name = ? AND tanggal = ? AND status IN ('active', 'pending')
+                   AND ((jam_mulai < ? AND jam_selesai > ?) 
+                        OR (jam_mulai < ? AND jam_selesai > ?)
+                        OR (jam_mulai >= ? AND jam_selesai <= ?))''',
+                (lab_name, tanggal, jam_selesai, jam_mulai, 
                  jam_selesai, jam_selesai, jam_mulai, jam_selesai)
             ).fetchone()
-
+            
             if conflict:
                 flash(f"Lab sudah dibooking pada jam {conflict['jam_mulai']} - {conflict['jam_selesai']}!", 'error')
             else:
                 conn.execute(
-                    '''INSERT INTO bookings
-                    (lab_name, nama_peminjam, keperluan, tanggal, jam_mulai, jam_selesai)
-                    VALUES (?, ?, ?, ?, ?, ?)''',  # ✅ Perbaiki lab_ame jadi lab_name
-                    (lab_name, nama_peminjam, keperluan, tanggal, jam_mulai, jam_selesai)
+                    '''INSERT INTO bookings 
+                       (lab_name, nama_peminjam, keperluan, tanggal, jam_mulai, jam_selesai, user_id, status)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+                    (lab_name, session['nama_lengkap'], keperluan, tanggal, jam_mulai, jam_selesai, 
+                     session['user_id'], 'pending' if session.get('role') == 'user' else 'active')
                 )
-                conn.commit()  # ✅ Hapus duplikat conn.commit()
-                flash('Booking berhasil dibuat!', 'success')
+                conn.commit()
+                
+                if session.get('role') == 'user':
+                    flash('Booking berhasil dibuat! Menunggu approval admin.', 'success')
+                else:
+                    flash('Booking berhasil dibuat!', 'success')
+                    
                 conn.close()
                 return redirect(url_for('home'))
             
             conn.close()
-
+    
     min_date = datetime.now().strftime('%Y-%m-%d')
     return render_template('booking.html', labs=LABS.keys(), min_date=min_date)
 
 @app.route('/list')
+@login_required
 def list_bookings():
     conn = get_db_connection()
-    bookings = conn.execute(
-        'SELECT * FROM bookings ORDER BY tanggal DESC, jam_mulai DESC'
-    ).fetchall()
-    conn.close()
     
+    if session.get('role') == 'admin':
+        bookings = conn.execute(
+            'SELECT * FROM bookings ORDER BY tanggal DESC, jam_mulai DESC'
+        ).fetchall()
+    else:
+        bookings = conn.execute(
+            'SELECT * FROM bookings WHERE user_id = ? ORDER BY tanggal DESC, jam_mulai DESC',
+            (session['user_id'],)
+        ).fetchall()
+    
+    conn.close()
     return render_template('list.html', bookings=bookings)
 
-@app.route('/cancel/<int:booking_id>')  # ✅ Perbaiki init jadi int
+@app.route('/cancel/<int:booking_id>')
+@login_required
 def cancel_booking(booking_id):
     conn = get_db_connection()
-    conn.execute("UPDATE bookings SET status = 'cancelled' WHERE id = ?", (booking_id,))
-    conn.commit()
+    
+    # Cek apakah user berhak cancel booking ini
+    booking = conn.execute('SELECT * FROM bookings WHERE id = ?', (booking_id,)).fetchone()
+    
+    if not booking:
+        flash('Booking tidak ditemukan!', 'error')
+    elif session.get('role') == 'admin' or booking['user_id'] == session['user_id']:
+        conn.execute("UPDATE bookings SET status = 'cancelled' WHERE id = ?", (booking_id,))
+        conn.commit()
+        flash('Booking berhasil dibatalkan!', 'success')
+    else:
+        flash('Anda tidak berhak membatalkan booking ini!', 'error')
+    
     conn.close()
-
-    flash('Booking berhasil dibatalkan!', 'success')
     return redirect(url_for('list_bookings'))
 
-if __name__ == '__main__':  # ✅ Perbaiki '__main' jadi '__main__'
-    init_db()  # ✅ Perbaiki init.init_db() jadi init_db()
+@app.route('/approve/<int:booking_id>')
+@admin_required
+def approve_booking(booking_id):
+    conn = get_db_connection()
+    conn.execute("UPDATE bookings SET status = 'active' WHERE id = ?", (booking_id,))
+    conn.commit()
+    conn.close()
+    flash('Booking berhasil diapprove!', 'success')
+    return redirect(url_for('admin_dashboard'))
+
+@app.route('/reject/<int:booking_id>')
+@admin_required
+def reject_booking(booking_id):
+    conn = get_db_connection()
+    conn.execute("UPDATE bookings SET status = 'rejected' WHERE id = ?", (booking_id,))
+    conn.commit()
+    conn.close()
+    flash('Booking ditolak!', 'success')
+    return redirect(url_for('admin_dashboard'))
+
+@app.route('/admin')
+@admin_required
+def admin_dashboard():
+    conn = get_db_connection()
+    
+    pending_bookings = conn.execute(
+        "SELECT * FROM bookings WHERE status = 'pending' ORDER BY created_at DESC"
+    ).fetchall()
+    
+    all_bookings = conn.execute(
+        "SELECT * FROM bookings ORDER BY tanggal DESC, jam_mulai DESC LIMIT 50"
+    ).fetchall()
+    
+    total_users = conn.execute("SELECT COUNT(*) as count FROM users").fetchone()['count']
+    total_bookings = conn.execute("SELECT COUNT(*) as count FROM bookings").fetchone()['count']
+    pending_count = conn.execute("SELECT COUNT(*) as count FROM bookings WHERE status = 'pending'").fetchone()['count']
+    
+    conn.close()
+    
+    return render_template('admin_dashboard.html', 
+                         pending_bookings=pending_bookings,
+                         all_bookings=all_bookings,
+                         total_users=total_users,
+                         total_bookings=total_bookings,
+                         pending_count=pending_count)
+
+if __name__ == '__main__':
+    init_db()
     print("=" * 50)
     print("🚀 Sistem Booking Lab berhasil dijalankan!")
     print("=" * 50)
     print("📍 Akses aplikasi di: http://localhost:5000")
     print("🌐 Atau dari komputer lain: http://[IP-komputer-kamu]:5000")
     print("=" * 50)
+    print("\n👤 Login Default:")
+    print("   Username: admin")
+    print("   Password: admin123")
+    print("=" * 50)
     print("\nTekan CTRL+C untuk berhenti\n")
-
+    
     app.run(host='0.0.0.0', port=5000, debug=True)

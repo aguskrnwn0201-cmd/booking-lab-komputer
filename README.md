@@ -12,6 +12,7 @@ Sistem manajemen booking laboratorium berbasis web menggunakan Flask dan SQLite.
 - ✅ Validasi bentrok jadwal otomatis
 - 💾 Database SQLite lokal
 - 🎨 Responsive design
+- 🔐 Sistem Login & Role Management
 
 ## 🚀 Instalasi
 

@@ -1,0 +1,102 @@
+🔥 Fitur Priority (Paling Berguna)
+1. Sistem Login & Role Management (DONE)
+
+Login untuk admin dan user biasa
+Admin bisa approve/reject booking
+Admin bisa edit/delete semua booking
+User biasa cuma bisa lihat dan booking sendiri
+
+2. Dashboard Statistik
+
+Grafik booking per lab (chart.js)
+Lab paling sering dipakai
+Jam tersibuk
+Total booking per bulan
+
+3. Kalender Visual
+
+Tampilan kalender interaktif
+Bisa klik tanggal untuk booking langsung
+Lihat jadwal booking per minggu/bulan
+Color coding per lab
+
+4. Notifikasi
+
+konfirmasi ke whatsapp setelah booking
+Reminder H-1 sebelum jadwal
+Notifikasi ke admin jika ada booking baru
+
+5. Export/Print
+
+Export jadwal ke PDF
+Export laporan ke Excel
+Print jadwal harian/mingguan
+
+💡 Fitur Medium
+6. Booking Berulang (Recurring)
+
+Booking mingguan otomatis
+Contoh: "Setiap Senin jam 08:00-10:00 selama 1 semester"
+
+7. Rating & Review
+
+User bisa kasih rating kondisi lab
+Report masalah fasilitas
+Feedback setelah pakai lab
+
+8. Booking Queue/Waiting List
+
+Kalau lab penuh, user bisa daftar waiting list
+Auto-notify kalau ada yang cancel
+
+
+🎨 Fitur Enhancement
+11. Dark Mode
+
+Toggle dark/light theme
+
+12. Filter & Search Advanced
+
+Filter by status, lab, tanggal range
+Search by nama peminjam, keperluan
+
+13. Edit Booking
+
+User bisa edit booking sendiri
+Admin bisa edit semua booking
+
+14. Time Slot Preset
+
+Pilih slot waktu yang sudah ditentukan
+Contoh: 08:00-10:00, 10:00-12:00, dst
+
+15. Kapasitas & Fasilitas Detail
+
+Jumlah PC available
+List software yang terinstall
+Status fasilitas (rusak/normal)
+
+🔧 Fitur Technical
+16. API Endpoint
+
+REST API untuk integrasi dengan sistem lain
+Mobile app bisa connect
+
+17. Backup Database Otomatis
+
+Auto backup setiap hari
+Export/import database
+
+18. Logging System
+
+Track semua aktivitas user
+History perubahan data
+
+19. Multi-language
+
+Bahasa Indonesia & English
+
+20. PWA (Progressive Web App)
+
+Bisa diinstall di HP
+Offline mode

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Login - Sistem Booking Lab{% endblock %}
+{% block content %}
+<div class="container container-small" style="margin-top: 50px;">
+    <div class="login-box">
+        <h1>🔐 Login</h1>
+        <p class="subtitle">Silakan login untuk mengakses sistem</p>
+        
+        <form method="POST">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" name="username" required placeholder="Masukkan username" autofocus>
+            </div>
+            
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" required placeholder="Masukkan password">
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%;">🚀 Login</button>
+        </form>
+        
+        <div style="text-align: center; margin-top: 20px;">
+            <p>Belum punya akun? <a href="{{ url_for('register') }}" style="color: #667eea; font-weight: bold;">Daftar di sini</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
