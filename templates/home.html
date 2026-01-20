@@ -23,10 +23,14 @@
     </div>
 </div>
     
-    <div class="nav-buttons">
-        <a href="{{ url_for('booking') }}" class="btn btn-primary">📝 Buat Booking Baru</a>
-        <a href="{{ url_for('list_bookings') }}" class="btn btn-secondary">📋 Lihat Semua Booking</a>
-    </div>
+   <div class="nav-buttons">
+    <a href="{{ url_for('booking') }}" class="btn btn-primary">📝 Buat Booking Baru</a>
+    <a href="{{ url_for('list_bookings') }}" class="btn btn-secondary">📋 Lihat Semua Booking</a>
+    
+    {% if session.role == 'admin' %}
+    <a href="{{ url_for('dashboard') }}" class="btn btn-purple">📊 Dashboard Statistik</a>
+    {% endif %}
+</div>
 
     <div class="lab-cards">
         {% for lab_name, info in labs.items() %}

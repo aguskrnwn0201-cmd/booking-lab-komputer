@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Statistik - Sistem Booking Lab{% endblock %}
+{% block content %}
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+        <h1>📊 Dashboard Statistik</h1>
+        <a href="{{ url_for('home') }}" class="btn btn-back">← Kembali</a>
+    </div>
+    
+    <!-- STATISTIK CARDS -->
+    <div class="stats-grid">
+        <div class="stat-card stat-blue">
+            <div class="stat-icon">📚</div>
+            <div class="stat-content">
+                <h3>{{ total_bookings }}</h3>
+                <p>Total Bookings</p>
+            </div>
+        </div>
+        
+        <div class="stat-card stat-green">
+            <div class="stat-icon">👥</div>
+            <div class="stat-content">
+                <h3>{{ total_users }}</h3>
+                <p>Total Users</p>
+            </div>
+        </div>
+        
+        <div class="stat-card stat-yellow">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-content">
+                <h3>{{ pending_bookings }}</h3>
+                <p>Pending</p>
+            </div>
+        </div>
+        
+        <div class="stat-card stat-purple">
+            <div class="stat-icon">✅</div>
+            <div class="stat-content">
+                <h3>{{ active_bookings }}</h3>
+                <p>Active</p>
+            </div>
+        </div>
+        
+        <div class="stat-card stat-orange">
+            <div class="stat-icon">📅</div>
+            <div class="stat-content">
+                <h3>{{ today_bookings }}</h3>
+                <p>Hari Ini</p>
+            </div>
+        </div>
+        
+        <div class="stat-card stat-teal">
+            <div class="stat-icon">📆</div>
+            <div class="stat-content">
+                <h3>{{ week_bookings }}</h3>
+                <p>Minggu Ini</p>
+            </div>
+        </div>
+        
+        <div class="stat-card stat-pink">
+            <div class="stat-icon">📊</div>
+            <div class="stat-content">
+                <h3>{{ month_bookings }}</h3>
+                <p>Bulan Ini</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- GRAFIK SECTION -->
+    <div class="charts-grid">
+        <!-- Booking per Lab -->
+        <div class="chart-box">
+            <h2>🔬 Booking per Lab</h2>
+            <canvas id="labChart" 
+                    data-labels='{{ lab_labels | tojson }}'
+                    data-data='{{ lab_data | tojson }}'></canvas>
+        </div>
+        
+        <!-- Booking per Bulan -->
+        <div class="chart-box">
+            <h2>📈 Trend Booking (6 Bulan Terakhir)</h2>
+            <canvas id="monthChart"
+                    data-labels='{{ month_labels | tojson }}'
+                    data-data='{{ month_data | tojson }}'></canvas>
+        </div>
+        
+        <!-- Jam Tersibuk -->
+        <div class="chart-box">
+            <h2>⏰ Jam Tersibuk</h2>
+            <canvas id="hourChart"
+                    data-labels='{{ hour_labels | tojson }}'
+                    data-data='{{ hour_data | tojson }}'></canvas>
+        </div>
+        
+        <!-- Status Distribution -->
+        <div class="chart-box">
+            <h2>📋 Distribusi Status</h2>
+            <canvas id="statusChart"
+                    data-labels='{{ status_labels | tojson }}'
+                    data-data='{{ status_data | tojson }}'></canvas>
+        </div>
+        
+        <!-- Booking per Hari -->
+        <div class="chart-box">
+            <h2>📅 Booking per Hari dalam Seminggu</h2>
+            <canvas id="weekdayChart"
+                    data-labels='{{ weekday_labels | tojson }}'
+                    data-data='{{ weekday_data | tojson }}'></canvas>
+        </div>
+    </div>
+    
+    <!-- TABEL TOP USERS & KEPERLUAN -->
+    <div class="tables-grid">
+        <div class="table-box">
+            <h2>🏆 Top 5 Users Teraktif</h2>
+            {% if top_users %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Nama</th>
+                        <th>Total Booking</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in top_users %}
+                    <tr>
+                        <td>
+                            {% if loop.index == 1 %}🥇
+                            {% elif loop.index == 2 %}🥈
+                            {% elif loop.index == 3 %}🥉
+                            {% else %}{{ loop.index }}
+                            {% endif %}
+                        </td>
+                        <td>{{ user['nama_peminjam'] }}</td>
+                        <td><strong>{{ user['count'] }}</strong> kali</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="no-data">Belum ada data</p>
+            {% endif %}
+        </div>
+        
+        <div class="table-box">
+            <h2>📝 Top 5 Keperluan Terbanyak</h2>
+            {% if top_purposes %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Keperluan</th>
+                        <th>Jumlah</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for purpose in top_purposes %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ purpose['keperluan'] }}</td>
+                        <td><strong>{{ purpose['count'] }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="no-data">Belum ada data</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<!-- Dashboard Charts Script -->
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

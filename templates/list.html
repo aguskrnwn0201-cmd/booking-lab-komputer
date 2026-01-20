@@ -2,8 +2,14 @@
 {% block title %}Daftar Booking - Sistem Booking Lab{% endblock %}
 {% block content %}
 <div class="container">
-    <h1>📋 Daftar Semua Booking</h1>
-    <a href="{{ url_for('home') }}" class="btn btn-back">← Kembali ke Home</a>
+    <h1>📋 Jadwal Booking Lab</h1>
+    <p class="subtitle">Lihat semua jadwal booking untuk menghindari bentrok waktu</p>
+    
+    <div style="margin-bottom: 20px;">
+        <a href="{{ url_for('home') }}" class="btn btn-back">← Kembali ke Home</a>
+        <a href="{{ url_for('booking') }}" class="btn btn-primary">📝 Buat Booking Baru</a>
+    </div>
+
     {% if bookings %}
     <table>
         <thead>
@@ -19,9 +25,14 @@
         </thead>
         <tbody>
             {% for booking in bookings %}
-            <tr>
+            <tr {% if booking['user_id'] == session.user_id %}class="my-booking"{% endif %}>
                 <td>{{ booking['lab_name'] }}</td>
-                <td>{{ booking['nama_peminjam'] }}</td>
+                <td>
+                    {{ booking['nama_peminjam'] }}
+                    {% if booking['user_id'] == session.user_id %}
+                    <span class="badge-mine">Saya</span>
+                    {% endif %}
+                </td>
                 <td>{{ booking['tanggal'] }}</td>
                 <td>{{ booking['jam_mulai'] }} - {{ booking['jam_selesai'] }}</td>
                 <td>{{ booking['keperluan'] }}</td>
@@ -31,12 +42,18 @@
                     </span>
                 </td>
                 <td>
-                    {% if booking['status'] == 'active' %}
-                    <a href="{{ url_for('cancel_booking', booking_id=booking['id']) }}"
-                       class="btn btn-danger"
-                       onclick="return confirm('Yakin ingin membatalkan booking ini?')">
-                        ❌ Cancel
-                    </a>
+                    {% if booking['status'] in ['active', 'pending'] %}
+                        {% if session.role == 'admin' or booking['user_id'] == session.user_id %}
+                        <a href="{{ url_for('cancel_booking', booking_id=booking['id']) }}"
+                           class="btn btn-danger"
+                           onclick="return confirm('Yakin ingin membatalkan booking ini?')">
+                            ❌ Cancel
+                        </a>
+                        {% else %}
+                        <span style="color: #999;">-</span>
+                        {% endif %}
+                    {% else %}
+                        <span style="color: #999;">-</span>
                     {% endif %}
                 </td>
             </tr>
@@ -46,5 +63,17 @@
     {% else %}
     <p class="no-data">Belum ada booking yang tersimpan</p>
     {% endif %}
+    
+    <div class="info-box">
+        <h3>ℹ️ Informasi</h3>
+        <ul>
+            <li>Jadwal dengan badge <span class="badge-mine">Saya</span> adalah booking Anda</li>
+            <li>Anda hanya bisa membatalkan booking milik Anda sendiri</li>
+            <li>Pastikan pilih waktu yang belum dibooking orang lain</li>
+            {% if session.role == 'user' %}
+            <li>Booking Anda akan berstatus <span class="status-badge status-pending">pending</span> sampai diapprove admin</li>
+            {% endif %}
+        </ul>
+    </div>
 </div>
 {% endblock %}

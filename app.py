@@ -1,5 +1,5 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, session
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 import sqlite3
 import os
@@ -219,14 +219,19 @@ def booking():
 def list_bookings():
     conn = get_db_connection()
     
+    # Semua user bisa lihat semua booking (tapi hanya yang active & pending)
+    # Booking yang cancelled/rejected disembunyikan dari user biasa
     if session.get('role') == 'admin':
+        # Admin lihat SEMUA booking termasuk yang cancelled/rejected
         bookings = conn.execute(
             'SELECT * FROM bookings ORDER BY tanggal DESC, jam_mulai DESC'
         ).fetchall()
     else:
+        # User biasa lihat semua booking yang active & pending saja
         bookings = conn.execute(
-            'SELECT * FROM bookings WHERE user_id = ? ORDER BY tanggal DESC, jam_mulai DESC',
-            (session['user_id'],)
+            '''SELECT * FROM bookings 
+               WHERE status IN ('active', 'pending') 
+               ORDER BY tanggal DESC, jam_mulai DESC'''
         ).fetchall()
     
     conn.close()
@@ -297,7 +302,155 @@ def admin_dashboard():
                          total_users=total_users,
                          total_bookings=total_bookings,
                          pending_count=pending_count)
-
+@app.route('/dashboard')
+@admin_required
+def dashboard():
+    conn = get_db_connection()
+    
+    # === STATISTIK UMUM ===
+    total_bookings = conn.execute("SELECT COUNT(*) as count FROM bookings").fetchone()['count']
+    total_users = conn.execute("SELECT COUNT(*) as count FROM users WHERE role = 'user'").fetchone()['count']
+    
+    active_bookings = conn.execute(
+        "SELECT COUNT(*) as count FROM bookings WHERE status = 'active'"
+    ).fetchone()['count']
+    
+    pending_bookings = conn.execute(
+        "SELECT COUNT(*) as count FROM bookings WHERE status = 'pending'"
+    ).fetchone()['count']
+    
+    # === BOOKING PER LAB ===
+    bookings_per_lab = conn.execute('''
+        SELECT lab_name, COUNT(*) as count 
+        FROM bookings 
+        WHERE status IN ('active', 'pending')
+        GROUP BY lab_name
+    ''').fetchall()
+    
+    # === BOOKING PER BULAN (6 bulan terakhir) ===
+    bookings_per_month = conn.execute('''
+        SELECT strftime('%Y-%m', tanggal) as month, COUNT(*) as count
+        FROM bookings
+        WHERE tanggal >= date('now', '-6 months')
+        GROUP BY month
+        ORDER BY month
+    ''').fetchall()
+    
+    # === JAM TERSIBUK ===
+    bookings_per_hour = conn.execute('''
+        SELECT substr(jam_mulai, 1, 2) as hour, COUNT(*) as count
+        FROM bookings
+        WHERE status IN ('active', 'pending')
+        GROUP BY hour
+        ORDER BY count DESC
+        LIMIT 5
+    ''').fetchall()
+    
+    # === TOP USERS (yang paling sering booking) ===
+    top_users = conn.execute('''
+        SELECT nama_peminjam, COUNT(*) as count
+        FROM bookings
+        WHERE status IN ('active', 'pending')
+        GROUP BY nama_peminjam
+        ORDER BY count DESC
+        LIMIT 5
+    ''').fetchall()
+    
+    # === BOOKING HARI INI ===
+    today = datetime.now().strftime('%Y-%m-%d')
+    today_bookings = conn.execute(
+        "SELECT COUNT(*) as count FROM bookings WHERE tanggal = ? AND status IN ('active', 'pending')",
+        (today,)
+    ).fetchone()['count']
+    
+    # === BOOKING MINGGU INI ===
+    week_start = (datetime.now() - timedelta(days=datetime.now().weekday())).strftime('%Y-%m-%d')
+    week_bookings = conn.execute(
+        "SELECT COUNT(*) as count FROM bookings WHERE tanggal >= ? AND status IN ('active', 'pending')",
+        (week_start,)
+    ).fetchone()['count']
+    
+    # === BOOKING BULAN INI ===
+    month_start = datetime.now().strftime('%Y-%m-01')
+    month_bookings = conn.execute(
+        "SELECT COUNT(*) as count FROM bookings WHERE tanggal >= ? AND status IN ('active', 'pending')",
+        (month_start,)
+    ).fetchone()['count']
+    
+    # === BOOKING PER STATUS ===
+    status_stats = conn.execute('''
+        SELECT status, COUNT(*) as count
+        FROM bookings
+        GROUP BY status
+    ''').fetchall()
+    
+    # === KEPERLUAN TERBANYAK ===
+    top_purposes = conn.execute('''
+        SELECT keperluan, COUNT(*) as count
+        FROM bookings
+        WHERE status IN ('active', 'pending')
+        GROUP BY keperluan
+        ORDER BY count DESC
+        LIMIT 5
+    ''').fetchall()
+    
+    # === BOOKING PER HARI DALAM SEMINGGU ===
+    bookings_per_weekday = conn.execute('''
+        SELECT 
+            CASE cast(strftime('%w', tanggal) as integer)
+                WHEN 0 THEN 'Minggu'
+                WHEN 1 THEN 'Senin'
+                WHEN 2 THEN 'Selasa'
+                WHEN 3 THEN 'Rabu'
+                WHEN 4 THEN 'Kamis'
+                WHEN 5 THEN 'Jumat'
+                WHEN 6 THEN 'Sabtu'
+            END as day,
+            COUNT(*) as count
+        FROM bookings
+        WHERE status IN ('active', 'pending')
+        GROUP BY strftime('%w', tanggal)
+        ORDER BY cast(strftime('%w', tanggal) as integer)
+    ''').fetchall()
+    
+    conn.close()
+    
+    # Format data untuk Chart.js
+    lab_labels = [row['lab_name'] for row in bookings_per_lab]
+    lab_data = [row['count'] for row in bookings_per_lab]
+    
+    month_labels = [row['month'] for row in bookings_per_month]
+    month_data = [row['count'] for row in bookings_per_month]
+    
+    hour_labels = [f"{row['hour']}:00" for row in bookings_per_hour]
+    hour_data = [row['count'] for row in bookings_per_hour]
+    
+    status_labels = [row['status'] for row in status_stats]
+    status_data = [row['count'] for row in status_stats]
+    
+    weekday_labels = [row['day'] for row in bookings_per_weekday]
+    weekday_data = [row['count'] for row in bookings_per_weekday]
+    
+    return render_template('dashboard.html',
+                         total_bookings=total_bookings,
+                         total_users=total_users,
+                         active_bookings=active_bookings,
+                         pending_bookings=pending_bookings,
+                         today_bookings=today_bookings,
+                         week_bookings=week_bookings,
+                         month_bookings=month_bookings,
+                         lab_labels=lab_labels,
+                         lab_data=lab_data,
+                         month_labels=month_labels,
+                         month_data=month_data,
+                         hour_labels=hour_labels,
+                         hour_data=hour_data,
+                         top_users=top_users,
+                         top_purposes=top_purposes,
+                         status_labels=status_labels,
+                         status_data=status_data,
+                         weekday_labels=weekday_labels,
+                         weekday_data=weekday_data)
 if __name__ == '__main__':
     init_db()
     print("=" * 50)

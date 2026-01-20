@@ -37,23 +37,26 @@ python app.py
 - Dari komputer lain di jaringan: `http://[IP-komputer]:5000`
 
 ## 📁 Struktur Folder
-
 ```
 lab-booking-system/
-├── app.py                 # File utama aplikasi
-├── requirements.txt       # Dependencies
-├── README.md             # Dokumentasi
-├── .gitignore            # Git ignore rules
+├── app.py
+├── requirements.txt
 ├── static/
-│   └── css/
-│       └── style.css     # Stylesheet
+│   ├── css/
+│   │   └── style.css
+│   └── js/                 
+│       └── dashboard.js  
 ├── templates/
-│   ├── base.html        # Template dasar
-│   ├── home.html        # Halaman home
-│   ├── booking.html     # Halaman booking
-│   └── list.html        # Halaman list
+│   ├── base.html
+│   ├── home.html
+│   ├── login.html
+│   ├── register.html
+│   ├── booking.html
+│   ├── list.html
+│   ├── dashboard.html
+│   └── admin_dashboard.html
 └── instance/
-    └── lab_booking.db   # Database (auto-generated)
+    └── lab_booking.db
 ```
 
 ## 🔧 Konfigurasi
