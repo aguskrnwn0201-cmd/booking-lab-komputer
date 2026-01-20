@@ -613,3 +613,167 @@ tr:hover {
         grid-template-columns: 1fr;
     }
 }
+
+/* ========== CALENDAR STYLES ========== */
+
+#calendar {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.calendar-legend {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.calendar-legend h3 {
+    margin-bottom: 15px;
+    color: #2d3748;
+}
+
+.legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.legend-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    display: inline-block;
+}
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0, 0, 0, 0.5);
+    animation: fadeIn 0.3s;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.modal-content {
+    background-color: #fefefe;
+    margin: 5% auto;
+    padding: 30px;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 600px;
+    box-shadow: 0 5px 30px rgba(0, 0, 0, 0.3);
+    animation: slideDown 0.3s;
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateY(-50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.close, .close-booking {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.close:hover,
+.close:focus,
+.close-booking:hover,
+.close-booking:focus {
+    color: #000;
+}
+
+.event-detail {
+    margin-top: 20px;
+}
+
+.event-detail p {
+    margin-bottom: 12px;
+    line-height: 1.6;
+}
+
+/* FullCalendar Custom Styles */
+.fc {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.fc-event {
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 2px 4px;
+}
+
+.fc-event:hover {
+    opacity: 0.8;
+}
+
+.fc-button {
+    background: #667eea !important;
+    border: none !important;
+    text-transform: capitalize !important;
+}
+
+.fc-button:hover {
+    background: #5568d3 !important;
+}
+
+.fc-button-active {
+    background: #5568d3 !important;
+}
+
+.fc-daygrid-day-number {
+    color: #2d3748;
+    font-weight: 600;
+}
+
+.fc-col-header-cell {
+    background: #f7fafc;
+    font-weight: 600;
+}
+
+/* Responsive Calendar */
+@media (max-width: 768px) {
+    .modal-content {
+        width: 95%;
+        margin: 10% auto;
+        padding: 20px;
+    }
+    
+    .legend-items {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .fc-header-toolbar {
+        flex-direction: column;
+        gap: 10px;
+    }
+}

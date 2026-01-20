@@ -1,23 +1,22 @@
-# Struktur Folder Sistem Booking Lab
-
+## 📁 Struktur Folder
 ```
 lab-booking-system/
-│
-├── app.py                  # File utama aplikasi
-├── requirements.txt        # Dependencies Python
-├── README.md              # Dokumentasi project
-├── .gitignore             # File yang diabaikan Git
-│
-├── static/                # Folder untuk file statis
-│   └── css/
-│       └── style.css      # File CSS
-│
-├── templates/             # Folder untuk file HTML
-│   ├── base.html         # Template dasar
-│   ├── home.html         # Halaman home
-│   ├── booking.html      # Halaman booking
-│   └── list.html         # Halaman list booking
-│
-└── instance/              # Folder database (auto-generated)
-    └── lab_booking.db     # Database SQLite
+├── app.py
+├── requirements.txt
+├── static/
+│   ├── css/
+│   │   └── style.css
+│   └── js/                 
+│       └── dashboard.js  
+├── templates/
+│   ├── base.html
+│   ├── home.html
+│   ├── login.html
+│   ├── register.html
+│   ├── booking.html
+│   ├── list.html
+│   ├── dashboard.html
+│   └── admin_dashboard.html
+└── instance/
+    └── lab_booking.db
 ```

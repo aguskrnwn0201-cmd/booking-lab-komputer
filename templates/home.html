@@ -26,6 +26,7 @@
    <div class="nav-buttons">
     <a href="{{ url_for('booking') }}" class="btn btn-primary">📝 Buat Booking Baru</a>
     <a href="{{ url_for('list_bookings') }}" class="btn btn-secondary">📋 Lihat Semua Booking</a>
+    <a href="{{ url_for('calendar') }}" class="btn btn-success">📅 Kalender</a>
     
     {% if session.role == 'admin' %}
     <a href="{{ url_for('dashboard') }}" class="btn btn-purple">📊 Dashboard Statistik</a>

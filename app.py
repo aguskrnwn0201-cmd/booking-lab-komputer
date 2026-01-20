@@ -1,6 +1,7 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify
 from datetime import datetime, timedelta
 from functools import wraps
+import json
 import sqlite3
 import os
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -302,6 +303,149 @@ def admin_dashboard():
                          total_users=total_users,
                          total_bookings=total_bookings,
                          pending_count=pending_count)
+
+# Route untuk Calendar View
+@app.route('/calendar')
+@login_required
+def calendar():
+    return render_template('calendar.html', labs=LABS)
+
+# API endpoint untuk get bookings by date range
+@app.route('/api/bookings')
+@login_required
+def api_bookings():
+    start_date = request.args.get('start')
+    end_date = request.args.get('end')
+    
+    conn = get_db_connection()
+    
+    if session.get('role') == 'admin':
+        bookings = conn.execute(
+            '''SELECT * FROM bookings 
+               WHERE tanggal BETWEEN ? AND ?
+               ORDER BY tanggal, jam_mulai''',
+            (start_date, end_date)
+        ).fetchall()
+    else:
+        bookings = conn.execute(
+            '''SELECT * FROM bookings 
+               WHERE tanggal BETWEEN ? AND ? 
+               AND status IN ('active', 'pending')
+               ORDER BY tanggal, jam_mulai''',
+            (start_date, end_date)
+        ).fetchall()
+    
+    conn.close()
+    
+    # Convert to list of dicts for JSON
+    events = []
+    for booking in bookings:
+        # Color coding per lab
+        lab_colors = {
+            'Lab 1': '#667eea',
+            'Lab 2': '#48bb78',
+            'Lab 3': '#f59e0b',
+            'Lab 4': '#ec4899'
+        }
+        
+        # Status colors
+        status_colors = {
+            'active': '#48bb78',
+            'pending': '#f59e0b',
+            'cancelled': '#999',
+            'rejected': '#f56565'
+        }
+        
+        # Gunakan warna lab untuk active, warna status untuk lainnya
+        if booking['status'] == 'active':
+            color = lab_colors.get(booking['lab_name'], '#667eea')
+        else:
+            color = status_colors.get(booking['status'], '#999')
+        
+        events.append({
+            'id': booking['id'],
+            'title': f"{booking['lab_name']} - {booking['nama_peminjam']}",
+            'start': f"{booking['tanggal']}T{booking['jam_mulai']}",
+            'end': f"{booking['tanggal']}T{booking['jam_selesai']}",
+            'backgroundColor': color,
+            'borderColor': color,
+            'extendedProps': {
+                'lab_name': booking['lab_name'],
+                'nama_peminjam': booking['nama_peminjam'],
+                'keperluan': booking['keperluan'],
+                'status': booking['status'],
+                'user_id': booking['user_id']
+            }
+        })
+    
+    return jsonify(events)
+
+@app.template_filter('get_lab_color')
+def get_lab_color(lab_name):
+    colors = {
+        'Lab 1': '#667eea',
+        'Lab 2': '#48bb78',
+        'Lab 3': '#f59e0b',
+        'Lab 4': '#ec4899'
+    }
+    return colors.get(lab_name, '#ec4899')
+
+# API endpoint untuk create booking dari calendar
+@app.route('/api/bookings/create', methods=['POST'])
+@login_required
+def api_create_booking():
+    data = request.get_json()
+    
+    lab_name = data.get('lab_name')
+    tanggal = data.get('tanggal')
+    jam_mulai = data.get('jam_mulai')
+    jam_selesai = data.get('jam_selesai')
+    keperluan = data.get('keperluan', 'Booking dari kalender')
+    
+    # Validasi
+    if not all([lab_name, tanggal, jam_mulai, jam_selesai]):
+        return jsonify({'success': False, 'message': 'Data tidak lengkap'}), 400
+    
+    if jam_mulai >= jam_selesai:
+        return jsonify({'success': False, 'message': 'Jam selesai harus lebih besar dari jam mulai'}), 400
+    
+    conn = get_db_connection()
+    
+    # Cek bentrok
+    conflict = conn.execute(
+        '''SELECT * FROM bookings 
+           WHERE lab_name = ? AND tanggal = ? AND status IN ('active', 'pending')
+           AND ((jam_mulai < ? AND jam_selesai > ?) 
+                OR (jam_mulai < ? AND jam_selesai > ?)
+                OR (jam_mulai >= ? AND jam_selesai <= ?))''',
+        (lab_name, tanggal, jam_selesai, jam_mulai, 
+         jam_selesai, jam_selesai, jam_mulai, jam_selesai)
+    ).fetchone()
+    
+    if conflict:
+        conn.close()
+        return jsonify({
+            'success': False, 
+            'message': f"Lab sudah dibooking pada jam {conflict['jam_mulai']} - {conflict['jam_selesai']}"
+        }), 400
+    
+    # Insert booking
+    status = 'pending' if session.get('role') == 'user' else 'active'
+    conn.execute(
+        '''INSERT INTO bookings 
+           (lab_name, nama_peminjam, keperluan, tanggal, jam_mulai, jam_selesai, user_id, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+        (lab_name, session['nama_lengkap'], keperluan, tanggal, jam_mulai, jam_selesai, 
+         session['user_id'], status)
+    )
+    conn.commit()
+    conn.close()
+    
+    return jsonify({
+        'success': True, 
+        'message': 'Booking berhasil dibuat!' if status == 'active' else 'Booking berhasil dibuat! Menunggu approval admin.'
+    })
+
 @app.route('/dashboard')
 @admin_required
 def dashboard():

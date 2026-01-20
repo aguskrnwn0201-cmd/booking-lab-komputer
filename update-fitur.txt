@@ -6,7 +6,7 @@ Admin bisa approve/reject booking
 Admin bisa edit/delete semua booking
 User biasa cuma bisa lihat dan booking sendiri
 
-2. Dashboard Statistik
+2. Dashboard Statistik (DONE)
 
 Grafik booking per lab (chart.js)
 Lab paling sering dipakai
